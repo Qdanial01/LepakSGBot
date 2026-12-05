@@ -6,19 +6,16 @@ from telegram import Update
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from telegram.ext import CallbackQueryHandler
-import json
 
-from response import handle_response
-
-#Load towns for town command
-with open('towns.json', 'r', encoding='utf-8') as file:
-    towns = json.load(file)
-
-
+from response import handle_response, towns
 
 load_dotenv()
 Bot_Token: Final[str] = os.getenv('Bot_Token')
 Bot_Username: Final = '@LepakSG_Bot'
+
+for key in ('Bot_Token', 'GEOAPIFY_API_KEY'):
+    if not os.getenv(key):
+        raise SystemExit(f'Missing {key} in .env')
 
 #Commands
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -41,7 +38,7 @@ async def towns_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def random_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     town = choice(towns)
-    random_response = handle_response(town)
+    random_response = await handle_response(town)
     await update.message.reply_text(random_response)
 
 #Responses prepared in response.py
@@ -54,11 +51,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if message_type in ['group', 'supergroup']:
         if Bot_Username in text:
             new_text: str = text.replace(Bot_Username, '').strip()
-            response: str = handle_response(new_text)
+            response: str = await handle_response(new_text)
         else:
             return
     else:
-        response: str =handle_response(text)
+        response: str = await handle_response(text)
 
     print('Bot:', response)
     await update.message.reply_text(response)
@@ -72,7 +69,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
 
     town_selected = query.data  # This is the town name from the button
-    response = handle_response(town_selected)
+    response = await handle_response(town_selected)
 
     await query.edit_message_text(text=response)
     
